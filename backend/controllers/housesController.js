@@ -1,40 +1,25 @@
+import HTTPError from "../../errorhandling/HTTPError.js";
 import {
   getAllHouses,
   getHousesByID,
 } from "../repositories/housesRepository.js";
 
-export const getHouses = async (req, res) => {
-  try {
-    const houses = await getAllHouses();
-
-    res.status(200).json(houses);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
-  }
+const asyncHandler = (controller) => (req, res, next) => {
+  Promise.resolve(controller(req, res, next)).catch(next);
 };
 
-export const getHouse = async (req, res) => {
-  try {
-    const house = await getHousesByID(req.params.id);
+export const getHouses = asyncHandler(async (req, res) => {
+  const houses = await getAllHouses();
 
-    if (!house) {
-      return res.status(404).json({
-        error: "House not found",
-      });
-    }
+  res.status(200).json(houses);
+});
 
-    res.status(200).json(house);
-  } catch (err) {
-    console.error(err);
+export const getHouse = asyncHandler(async (req, res) => {
+  const house = await getHousesByID(req.params.id);
 
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!house) {
+    throw new HTTPError(404, "House not found");
   }
-};
+
+  res.status(200).json(house);
+});

@@ -1,3 +1,5 @@
+import HTTPError from "../../errorhandling/HTTPError.js";
+
 import {
   getAllCourses,
   getCourseByID,
@@ -8,155 +10,100 @@ import {
   deleteCourseFromDB,
 } from "../repositories/coursesRepository.js";
 
-export const getCourses = async (req, res) => {
-  try {
-    const courses = await getAllCourses();
-
-    res.status(200).json(courses);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
-  }
+// Helper to forward async errors to the central error handler
+const asyncHandler = (controller) => (req, res, next) => {
+  Promise.resolve(controller(req, res, next)).catch(next);
 };
 
-export const getCourse = async (req, res) => {
-  try {
-    const course = await getCourseByID(req.params.id);
+// GET ALL COURSES
+export const getCourses = asyncHandler(async (req, res) => {
+  const courses = await getAllCourses();
 
-    if (!course) {
-      return res.status(404).json({
-        error: "Course not found",
-      });
-    }
+  res.status(200).json(courses);
+});
 
-    res.status(200).json(course);
-  } catch (err) {
-    console.error(err);
+// GET COURSE BY ID
+export const getCourse = asyncHandler(async (req, res) => {
+  const course = await getCourseByID(req.params.id);
 
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!course) {
+    throw new HTTPError(404, "Course not found");
   }
-};
 
-export const postCourse = async (req, res) => {
+  res.status(200).json(course);
+});
+
+// CREATE COURSE
+export const postCourse = asyncHandler(async (req, res) => {
   const { course, teacher } = req.body;
 
-  try {
-    const courses = await createCourse(course, teacher);
-
-    res.status(201).json(courses);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!course) {
+    throw new HTTPError(400, "Course name is required");
   }
-};
 
-export const putCourse = async (req, res) => {
-  const id = req.params.id;
+  const courses = await createCourse(course, teacher);
+
+  res.status(201).json(courses);
+});
+
+// UPDATE COURSE
+export const putCourse = asyncHandler(async (req, res) => {
+  const { id } = req.params;
   const { course } = req.body;
 
-  try {
-    const courses = await updateCourse(id, course);
-
-    if (!courses) {
-      return res.status(404).json({
-        error: "Course not found",
-      });
-    }
-
-    res.status(200).json(courses);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!course) {
+    throw new HTTPError(400, "Course name is required");
   }
-};
 
-export const putCourseTeacher = async (req, res) => {
-  const id = req.params.id;
+  const courses = await updateCourse(id, course);
+
+  if (!courses) {
+    throw new HTTPError(404, "Course not found");
+  }
+
+  res.status(200).json(courses);
+});
+
+// UPDATE COURSE TEACHER
+export const putCourseTeacher = asyncHandler(async (req, res) => {
+  const { id } = req.params;
   const { teacher } = req.body;
 
-  try {
-    const courses = await updateCourseTeacher(id, teacher);
-
-    if (!courses) {
-      return res.status(404).json({
-        error: "Course not found",
-      });
-    }
-
-    res.status(200).json(courses);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (teacher === undefined || teacher === null) {
+    throw new HTTPError(400, "Teacher ID is required");
   }
-};
 
-export const addstudent = async (req, res) => {
+  const courses = await updateCourseTeacher(id, teacher);
+
+  if (!courses) {
+    throw new HTTPError(404, "Course not found");
+  }
+
+  res.status(200).json(courses);
+});
+
+// ADD STUDENT TO COURSE
+export const addstudent = asyncHandler(async (req, res) => {
   const { course_fk, student_fk } = req.body;
 
   if (!course_fk || !student_fk) {
-    return res.status(400).json({
-      error: "Both course_fk and student_fk are required",
-    });
+    throw new HTTPError(400, "Both course_fk and student_fk are required");
   }
 
-  try {
-    const result = await AddCourseStudents(course_fk, student_fk);
+  const result = await AddCourseStudents(course_fk, student_fk);
 
-    res.status(201).json(result);
-  } catch (err) {
-    console.error(err);
+  res.status(201).json(result);
+});
 
-    if (err.code === "23503") {
-      return res.status(404).json({
-        error: "Course or student not found",
-      });
-    }
+// DELETE COURSE
+export const deleteCourse = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  const courses = await deleteCourseFromDB(id);
+
+  if (!courses) {
+    throw new HTTPError(404, "Course not found");
   }
-};
 
-export const deleteCourse = async (req, res) => {
-  const id = req.params.id;
-
-  try {
-    const courses = await deleteCourseFromDB(id);
-
-    if (!courses) {
-      return res.status(404).json({
-        error: "Course not found",
-      });
-    }
-
-    res.status(200).json(course);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
-  }
-};
+  res.status(200).json(courses);
+});

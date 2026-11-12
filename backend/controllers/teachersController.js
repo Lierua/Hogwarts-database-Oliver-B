@@ -1,3 +1,4 @@
+import HTTPError from "../../errorhandling/HTTPError.js";
 import {
   getAllTeachers,
   getTeacherByID,
@@ -6,102 +7,63 @@ import {
   deleteTeacherFromDB,
 } from "../repositories/teachersRepository.js";
 
-export const getTeachers = async (req, res) => {
-  try {
-    const teachers = await getAllTeachers();
-
-    res.status(200).json(teachers);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
-  }
+const asyncHandler = (controller) => (req, res, next) => {
+  Promise.resolve(controller(req, res, next)).catch(next);
 };
 
-export const getTeacher = async (req, res) => {
-  try {
-    const teacher = await getTeacherByID(req.params.id);
+export const getTeachers = asyncHandler(async (req, res) => {
+  const teachers = await getAllTeachers();
 
-    if (!teacher) {
-      return res.status(404).json({
-        error: "Teacher not found",
-      });
-    }
+  res.status(200).json(teachers);
+});
 
-    res.status(200).json(teacher);
-  } catch (err) {
-    console.error(err);
+export const getTeacher = asyncHandler(async (req, res) => {
+  const teacher = await getTeacherByID(req.params.id);
 
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!teacher) {
+    throw new HTTPError(404, "Teacher not found");
   }
-};
 
-export const postTeacher = async (req, res) => {
+  res.status(200).json(teacher);
+});
+
+export const postTeacher = asyncHandler(async (req, res) => {
   const { teacher_name, house } = req.body;
 
-  try {
-    const teacher = await createTeacher(teacher_name, house);
-
-    res.status(201).json(teacher);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!teacher_name || !house) {
+    throw new HTTPError(400, "Teacher name and house are required");
   }
-};
 
-export const putTeacher = async (req, res) => {
-  const id = req.params.id;
+  const teacher = await createTeacher(teacher_name, house);
+
+  res.status(201).json(teacher);
+});
+
+export const putTeacher = asyncHandler(async (req, res) => {
+  const { id } = req.params;
   const { teacher_name, house } = req.body;
 
-  try {
-    const teacher = await updateTeacher(id, teacher_name, house);
-
-    if (!teacher) {
-      return res.status(404).json({
-        error: "Teacher not found",
-      });
-    }
-
-    res.status(200).json(teacher);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!teacher_name || !house) {
+    throw new HTTPError(400, "Teacher name and house are required");
   }
-};
 
-export const deleteTeacher = async (req, res) => {
-  const id = req.params.id;
+  const teacher = await updateTeacher(id, teacher_name, house);
 
-  try {
-    const teacher = await deleteTeacherFromDB(id);
-
-    if (!teacher) {
-      return res.status(404).json({
-        error: "Teacher not found",
-      });
-    }
-
-    res.status(200).json(teacher);
-  } catch (err) {
-    console.error(err);
-
-    res.status(500).json({
-      error: "Database error",
-      code: err.code,
-    });
+  if (!teacher) {
+    throw new HTTPError(404, "Teacher not found");
   }
-};
+
+  res.status(200).json(teacher);
+});
+
+export const deleteTeacher = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const teacher = await deleteTeacherFromDB(id);
+
+  if (!teacher) {
+    throw new HTTPError(404, "Teacher not found");
+  }
+
+  res.status(200).json(teacher);
+});

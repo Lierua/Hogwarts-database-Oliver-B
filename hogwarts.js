@@ -34,3 +34,7 @@ app.use("/houses", housesRouter);
 import coursesRouter from "./backend/routers/coursesRouter.js";
 
 app.use("/courses", coursesRouter);
+
+import errorhandler from "./errorhandling/errorhandler.js";
+
+app.use(errorhandler);
