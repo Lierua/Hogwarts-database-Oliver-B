@@ -1,7 +1,7 @@
 import pool from "../../db.js";
 
 export const getAllTeachers = async () => {
-  const result = await pool.query(`
+  const result = await pool.query(/*sql*/ `
     SELECT
     s.id,
     s.teacher_name,
@@ -32,29 +32,29 @@ export const getTeacherByID = async (id) => {
   return result.rows[0] ?? null;
 };
 
-export const createTeacher = async (teacher_name, house, starting_year) => {
+export const createTeacher = async (teacher_name, house) => {
   const result = await pool.query(
     `INSERT INTO hogwarts.teachers
         (teacher_name, house)
        VALUES ($1, $2)
        RETURNING id, teacher_name, house`,
-    [teacher_name, house, starting_year],
+    [teacher_name, house],
   );
 
   return result.rows[0];
 };
 
-export const updateTeacher = async (id, teacher_name, house) => {
+export const updateTeacher = async (teacherData) => {
   const result = await pool.query(
     `UPDATE hogwarts.teachers
      SET teacher_name = $2,
-         house = $3,
+         house = $3
      WHERE id = $1
      RETURNING id, teacher_name, house`,
-    [id, teacher_name, house, starting_year],
+    [teacherData.id, teacherData.teacher_name, teacherData.house],
   );
-
-  return result.rows[0] ?? null;
+  const updatedId = result.rows[0].id;
+  return getTeacherByID(updatedId);
 };
 
 export const deleteTeacherFromDB = async (id) => {
@@ -64,5 +64,5 @@ export const deleteTeacherFromDB = async (id) => {
     [id],
   );
 
-  return result.rows[0] ?? null;
+  return result.rows[0];
 };

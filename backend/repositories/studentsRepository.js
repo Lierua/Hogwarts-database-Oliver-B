@@ -77,7 +77,9 @@ export const updateStudent = async (id, student_name, house, starting_year) => {
     [id, student_name, house, starting_year],
   );
 
-  return result.rows[0] ?? null;
+  const updatedId = result.rows[0].id;
+
+  return getStudentByID(updatedId);
 };
 
 export const deleteStudentFromDB = async (id) => {

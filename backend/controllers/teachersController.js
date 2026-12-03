@@ -1,3 +1,4 @@
+import UpdateTeacherDto from "../../dtos/updateteacher.dto.js";
 import HTTPError from "../../errorhandling/HTTPError.js";
 import {
   getAllTeachers,
@@ -41,13 +42,14 @@ export const postTeacher = asyncHandler(async (req, res) => {
 
 export const putTeacher = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { teacher_name, house } = req.body;
+  const teacherData = req.body;
 
-  if (!teacher_name || !house) {
-    throw new HTTPError(400, "Teacher name and house are required");
-  }
+  const validatedTeacherData = UpdateTeacherDto.parse(teacherData);
 
-  const teacher = await updateTeacher(id, teacher_name, house);
+  const teacher = await updateTeacher({
+    id,
+    ...validatedTeacherData,
+  });
 
   if (!teacher) {
     throw new HTTPError(404, "Teacher not found");
